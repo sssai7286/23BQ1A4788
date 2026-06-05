@@ -15,7 +15,11 @@ const port = 80;
 let register = [];
 let auth = [];
 let logs = [];
-let notifications = [];
+let notifications = [
+    { id: 1, type: 'result', message: 'external project service', timestamp: Date.now() },
+    { id: 2, type: 'placement', message: 'projext service update', timestamp: Date.now() },
+    { id: 3, type: 'event', message: 'mid-exam schedule', timestamp: Date.now() }
+];
 const DEFAULT_EXPIRES_IN = 1743574344;
 
 const ALLOWED_LEVELS = ['debug', 'info', 'error', 'warn', 'fatal'];
@@ -133,13 +137,6 @@ app.post('/evaluation-service/logs', (req, res) => {
 });
 
 app.get('/evaluation-service/notifications', (req, res) => {
-    // Map logs to notifications: id, type, message, timestamp
-    const notifications = logs.map(l => ({
-        id: l.logId,
-        type: l.level,
-        message: l.message,
-        timestamp: l.timestamp
-    }));
     return res.json(notifications);
 });
 
