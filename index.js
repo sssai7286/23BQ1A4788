@@ -15,6 +15,7 @@ const port = 80;
 let register = [];
 let auth = [];
 let logs = [];
+let notifications = [];
 const DEFAULT_EXPIRES_IN = 1743574344;
 
 const ALLOWED_LEVELS = ['debug', 'info', 'error', 'warn', 'fatal'];
@@ -131,6 +132,17 @@ app.post('/evaluation-service/logs', (req, res) => {
     return res.status(201).json({ logId, message: 'Log recorded' });
 });
 
+app.get('/evaluation-service/notifications', (req, res) => {
+    // Map logs to notifications: id, type, message, timestamp
+    const notifications = logs.map(l => ({
+        id: l.logId,
+        type: l.level,
+        message: l.message,
+        timestamp: l.timestamp
+    }));
+    return res.json(notifications);
+});
+
 app.post('/evaluation-service/auth', (req, res) => {
     const { email, name, rollno, acesscode, clientId, clientsecret } = req.body;
     const clientid = clientId || req.body.clientid;
@@ -150,4 +162,72 @@ app.post('/evaluation-service/auth', (req, res) => {
 
 app.listen(port, hostname, () => {
     console.log(`server is running at http://${hostname}/evaluation-service/`);
+});
+
+// Logs CRUD
+app.get('/evaluation-service/logs', (req, res) => {
+    return res.json(logs);
+});
+
+app.get('/evaluation-service/logs/:id', (req, res) => {
+    const id = Number(req.params.id);
+    const item = logs.find(l => l.logId === id);
+    if (!item) return res.status(404).json({ error: 'Log not found' });
+    return res.json(item);
+});
+
+app.put('/evaluation-service/logs/:id', (req, res) => {
+    const id = Number(req.params.id);
+    const item = logs.find(l => l.logId === id);
+    if (!item) return res.status(404).json({ error: 'Log not found' });
+    const { stack, level, package: pkg, message } = req.body || {};
+    if (stack) item.stack = String(stack).toLowerCase();
+    if (level) item.level = String(level).toLowerCase();
+    if (pkg) item.package = String(pkg);
+    if (message) item.message = String(message);
+    return res.json(item);
+});
+
+app.delete('/evaluation-service/logs/:id', (req, res) => {
+    const id = Number(req.params.id);
+    const idx = logs.findIndex(l => l.logId === id);
+    if (idx === -1) return res.status(404).json({ error: 'Log not found' });
+    const removed = logs.splice(idx, 1)[0];
+    return res.json(removed);
+});
+
+// Notifications CRUD
+app.post('/evaluation-service/notifications', (req, res) => {
+    const { type, message, timestamp } = req.body || {};
+    if (!type || typeof message === 'undefined') return res.status(400).json({ error: 'Missing type or message' });
+    const id = notifications.length ? Math.max(...notifications.map(n => n.id)) + 1 : 1;
+    const entry = { id, type: String(type), message: String(message), timestamp: timestamp ? Number(timestamp) : Date.now() };
+    notifications.push(entry);
+    return res.status(201).json(entry);
+});
+
+app.get('/evaluation-service/notifications/:id', (req, res) => {
+    const id = Number(req.params.id);
+    const item = notifications.find(n => n.id === id);
+    if (!item) return res.status(404).json({ error: 'Notification not found' });
+    return res.json(item);
+});
+
+app.put('/evaluation-service/notifications/:id', (req, res) => {
+    const id = Number(req.params.id);
+    const item = notifications.find(n => n.id === id);
+    if (!item) return res.status(404).json({ error: 'Notification not found' });
+    const { type, message, timestamp } = req.body || {};
+    if (type) item.type = String(type);
+    if (message) item.message = String(message);
+    if (timestamp) item.timestamp = Number(timestamp);
+    return res.json(item);
+});
+
+app.delete('/evaluation-service/notifications/:id', (req, res) => {
+    const id = Number(req.params.id);
+    const idx = notifications.findIndex(n => n.id === id);
+    if (idx === -1) return res.status(404).json({ error: 'Notification not found' });
+    const removed = notifications.splice(idx, 1)[0];
+    return res.json(removed);
 });
